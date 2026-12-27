@@ -31,6 +31,7 @@ class DocumentCheck(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"), index=True)
+    source_document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id"))
     status: Mapped[str] = mapped_column(default="pending")
     text_similarity: Mapped[float | None]
     structural_similarity: Mapped[float | None]
@@ -38,6 +39,7 @@ class DocumentCheck(Base):
     started_at: Mapped[datetime | None]
     completed_at: Mapped[datetime | None]
     error_message: Mapped[str | None]
-    document: Mapped["Document"] = relationship(back_populates="checks")
+    document: Mapped["Document"] = relationship(back_populates="checks", foreign_keys=[document_id])
     matches: Mapped[list["Match"]] = relationship(back_populates="check")
     review: Mapped["Review | None"] = relationship(back_populates="check")
+

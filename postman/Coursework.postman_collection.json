@@ -1,0 +1,685 @@
+{
+  "info": {
+    "name": "Курсовые работы · ЛР 5",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Запросы выполняются по порядку. Для 03 и 04 выберите файлы из sample_documents. Новый показ — новая версия файлов."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8055"
+    },
+    {
+      "key": "version",
+      "value": "2"
+    },
+    {
+      "key": "sourceId",
+      "value": ""
+    },
+    {
+      "key": "docId",
+      "value": ""
+    },
+    {
+      "key": "checkId",
+      "value": ""
+    },
+    {
+      "key": "reviewId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Все работы",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/courseworks",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"length\", () => pm.expect(r.length).to.eql(10));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Работы второго преподавателя",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/courseworks?teacher_id=2",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"length\", () => pm.expect(r.length).to.eql(5));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Источник · archive.pdf",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/documents",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "coursework_id",
+              "value": "2",
+              "type": "text"
+            },
+            {
+              "key": "version",
+              "value": "{{version}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "sample_documents/archive.pdf"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const r = pm.response.json();",
+              "if (pm.response.code === 201 && r.id) pm.collectionVariables.set(\"sourceId\", String(r.id));",
+              "pm.test(\"file_format\", () => pm.expect(r.file_format).to.eql(\"pdf\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Работа · work.docx",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/documents",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "coursework_id",
+              "value": "4",
+              "type": "text"
+            },
+            {
+              "key": "version",
+              "value": "{{version}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "sample_documents/work.docx"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const r = pm.response.json();",
+              "if (pm.response.code === 201 && r.id) pm.collectionVariables.set(\"docId\", String(r.id));",
+              "pm.test(\"file_format\", () => pm.expect(r.file_format).to.eql(\"docx\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Версии работы",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/courseworks/4/documents",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 · Сравнить документы",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/checks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n  \"document_id\": {{docId}},\n  \"source_document_id\": {{sourceId}}\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const r = pm.response.json();",
+              "if (pm.response.code === 201 && r.id) pm.collectionVariables.set(\"checkId\", String(r.id));",
+              "pm.test(\"text_similarity\", () => pm.expect(r.text_similarity).to.eql(50));",
+              "pm.test(\"matches.length\", () => pm.expect(r.matches.length).to.eql(2));",
+              "pm.test(\"status\", () => pm.expect(r.status).to.eql(\"awaiting_review\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 · Повторный запрос анализа",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/checks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n  \"document_id\": {{docId}},\n  \"source_document_id\": {{sourceId}}\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"matches.length\", () => pm.expect(r.matches.length).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 · Отчёт и источники",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/checks/{{checkId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"semantic_similarity\", () => pm.expect(r.semantic_similarity).to.eql(null));",
+              "pm.test(\"text_similarity\", () => pm.expect(r.text_similarity).to.eql(50));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 · Решение о доработке",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/reviews",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n  \"check_id\": {{checkId}},\n  \"teacher_id\": 2,\n  \"decision\": \"revise\",\n  \"detailed_check\": false,\n  \"grade\": null,\n  \"due_date\": \"{{deadline}}\",\n  \"feedback\": \"Уточнить ссылки на два фрагмента.\",\n  \"duration_minutes\": 25\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"deadline\", new Date(Date.now()+7*86400000).toISOString().slice(0,10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const r = pm.response.json();",
+              "if (pm.response.code === 201 && r.id) pm.collectionVariables.set(\"reviewId\", String(r.id));",
+              "pm.test(\"decision\", () => pm.expect(r.decision).to.eql(\"revise\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 · Дубликат решения",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/reviews",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n  \"check_id\": {{checkId}},\n  \"teacher_id\": 2,\n  \"decision\": \"revise\",\n  \"detailed_check\": false,\n  \"grade\": null,\n  \"due_date\": \"{{deadline}}\",\n  \"feedback\": \"Уточнить ссылки на два фрагмента.\",\n  \"duration_minutes\": 25\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"deadline\", new Date(Date.now()+7*86400000).toISOString().slice(0,10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const r = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 · Чтение решения",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reviews/{{reviewId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"decision\", () => pm.expect(r.decision).to.eql(\"revise\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 · Допуск без рассмотрения",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/reviews/{{reviewId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n  \"decision\": \"admit\",\n  \"detailed_check\": false,\n  \"grade\": 4,\n  \"due_date\": null,\n  \"feedback\": \"Оба фрагмента проверены. Цитирование обосновано.\",\n  \"duration_minutes\": 27\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "const r = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 · Проверка сохранности",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reviews/{{reviewId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"decision\", () => pm.expect(r.decision).to.eql(\"revise\"));",
+              "pm.test(\"grade\", () => pm.expect(r.grade).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 · Полная замена",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/reviews/{{reviewId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n  \"decision\": \"admit\",\n  \"detailed_check\": true,\n  \"grade\": 4,\n  \"due_date\": null,\n  \"feedback\": \"Оба фрагмента проверены. Цитирование обосновано.\",\n  \"duration_minutes\": 27\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"grade\", () => pm.expect(r.grade).to.eql(4));",
+              "pm.test(\"decision\", () => pm.expect(r.decision).to.eql(\"admit\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 · Повторный PUT",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/reviews/{{reviewId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n  \"decision\": \"admit\",\n  \"detailed_check\": true,\n  \"grade\": 4,\n  \"due_date\": null,\n  \"feedback\": \"Оба фрагмента проверены. Цитирование обосновано.\",\n  \"duration_minutes\": 27\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"grade\", () => pm.expect(r.grade).to.eql(4));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 · Исправление комментария",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/reviews/{{reviewId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n  \"feedback\": \"Источники проверены. Допуск подтверждён.\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"grade\", () => pm.expect(r.grade).to.eql(4));",
+              "pm.test(\"feedback\", () => pm.expect(r.feedback).to.eql(\"Источники проверены. Допуск подтверждён.\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 · Недопустимая оценка",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/reviews/{{reviewId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n  \"grade\": 6\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "const r = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 · Журнал по работе",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reviews?coursework_id=4&teacher_id=2",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 · Статус после решения",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/checks/{{checkId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"status\", () => pm.expect(r.status).to.eql(\"completed\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 · Удалить учебное решение",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/reviews/{{reviewId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Пустой ответ\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 · После удаления",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reviews/{{reviewId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "const r = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 · Отчёт сохранён",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/checks/{{checkId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"status\", () => pm.expect(r.status).to.eql(\"awaiting_review\"));",
+              "pm.test(\"matches.length\", () => pm.expect(r.matches.length).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

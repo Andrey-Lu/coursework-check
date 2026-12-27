@@ -1,6 +1,8 @@
 # Проверка курсовых работ
 
-Учебный модуль хранения версий документов, отчётов о сходстве и решений преподавателей.
+Учебный REST API для сравнения документов и рассмотрения отчётов преподавателем.
+
+**[Запуск API, Postman и примеры запросов](API.md)**
 Python 3.13 · SQLAlchemy 2 · SQLite · Alembic · pytest.
 
 ## Предметная область
@@ -16,6 +18,7 @@ erDiagram
     TEACHERS ||--o{ COURSEWORKS : "руководит"
     COURSEWORKS ||--o{ DOCUMENTS : "имеет версии"
     DOCUMENTS ||--o{ DOCUMENT_CHECKS : "проходит анализ"
+    DOCUMENTS |o--o{ DOCUMENT_CHECKS : "источник сравнения"
     DOCUMENT_CHECKS ||--o{ MATCHES : "выявляет"
     DOCUMENTS ||--o{ MATCHES : "служит источником"
     DOCUMENT_CHECKS ||--o| REVIEWS : "получает решение"
@@ -53,6 +56,7 @@ erDiagram
     DOCUMENT_CHECKS {
         int id PK
         int document_id FK
+        int source_document_id FK
         string status
         float text_similarity
         float structural_similarity
@@ -146,10 +150,8 @@ SQLite по умолчанию сохраняется в coursework.db в кор
 - app/db — движок SQLite, сессии, базовый класс ORM.
 - app/models — семь моделей, связи и ограничения.
 - app/repositories — выборки и запись. Подтверждение транзакции выполняет вызывающий код.
-- migrations — начальная ревизия 0001 и настройки Alembic.
+- migrations — ревизии 0001 и 0002, настройки Alembic.
 - examples — синтетические данные и отдельные демонстрационные операции.
 - tests — проверка схемы, репозиториев и ограничений на SQLite.
 
-В этой версии хранятся метаданные документов и предоставленные результаты анализа.
-Файлы и совпадения учебные. Загрузка оригиналов, извлечение текста, вычисление
-сходства, аутентификация и HTTP API в модуль хранения не входят.
+Демонстрационные записи examples.seed содержат метаданные. Для реального сравнения двух учебных файлов используйте POST /documents и POST /checks. Порядок работы описан в API.md.
