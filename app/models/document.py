@@ -26,4 +26,5 @@ class Document(Base):
     storage_key: Mapped[str] = mapped_column(unique=True)
     uploaded_at: Mapped[datetime] = mapped_column(server_default=func.current_timestamp())
     coursework: Mapped["Coursework"] = relationship(back_populates="documents")
-    checks: Mapped[list["DocumentCheck"]] = relationship(back_populates="document")
+    checks: Mapped[list["DocumentCheck"]] = relationship(back_populates="document", foreign_keys="DocumentCheck.document_id")
+
